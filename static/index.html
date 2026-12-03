@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator API</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#667085; --accent:#2f5bea; --err:#c0392b; --border:#dde1e8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1b2030; --text:#e8ebf2; --muted:#9aa3b5; --accent:#6c8cff; --err:#ff7b6b; --border:#2c3347; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 20px; font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin:10px 0 4px; }
+  select, input, button { width:100%; padding:10px; font-size:1rem; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+  button { background:var(--accent); color:#fff; border:none; cursor:pointer; margin-top:14px; font-weight:600; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--border); margin-top:0; width:auto; padding:6px 12px; font-size:.85rem; }
+  #hasil { font-size:1.6rem; font-weight:700; margin-top:14px; word-break:break-all; }
+  #pesan-error { color:var(--err); margin-top:14px; font-weight:600; }
+  .head { display:flex; justify-content:space-between; align-items:center; }
+  ul { list-style:none; margin:10px 0 0; padding:0; font-family: ui-monospace, monospace; font-size:.9rem; }
+  li { padding:6px 0; border-bottom:1px solid var(--border); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kalkulator API</h1>
+  <p class="sub"></p>
+
+  <div class="card">
+    <label for="operasi">Operasi</label>
+    <select id="operasi"></select>
+    <label for="a">Angka a</label>
+    <input id="a" type="number" step="any" placeholder="mis. 10">
+    <div id="blok-b">
+      <label for="b">Angka b</label>
+      <input id="b" type="number" step="any" placeholder="mis. 5">
+    </div>
+    <button id="btn-hitung">Hitung</button>
+    <div id="hasil" class="hidden"></div>
+    <div id="pesan-error" class="hidden"></div>
+  </div>
+
+  <div class="card">
+    <div class="head"><strong>Riwayat</strong><button class="ghost" id="btn-hapus">Hapus</button></div>
+    <ul id="riwayat"></ul>
+  </div>
+</main>
+
+<script>
+  const elOperasi = document.getElementById("operasi");
+  const elA = document.getElementById("a");
+  const elB = document.getElementById("b");
+  const elBlokB = document.getElementById("blok-b");
+  const elHasil = document.getElementById("hasil");
+  const elError = document.getElementById("pesan-error");
+  const elRiwayat = document.getElementById("riwayat");
+  let daftarOperasi = [];
+
+  function bacaAngka(el) {
+    return el.value === "" ? null : Number(el.value);   // kosong dikirim null -> server menolak (400)
+  }
+
+  function tampilkanError(pesan) {
+    elHasil.classList.add("hidden");
+    elError.textContent = pesan;
+    elError.classList.remove("hidden");
+  }
+
+  function aturInputB() {
+    const op = daftarOperasi.find(o => o.nama === elOperasi.value);
+    elBlokB.classList.toggle("hidden", op && op.jumlah_operand === 1);
+  }
+
+  async function muatOperasi() {
+    try {
+      const res = await fetch("/api/operations");
+      const json = await res.json();
+      daftarOperasi = json.data;
+      for (const op of daftarOperasi) {
+        const opt = document.createElement("option");
+        opt.value = op.nama;
+        opt.textContent = `${op.nama} (${op.simbol}) - ${op.deskripsi}`;
+        elOperasi.appendChild(opt);
+      }
+      aturInputB();
+    } catch (err) {
+      tampilkanError("Tidak dapat terhubung ke server.");
+    }
+  }
+
+  async function muatRiwayat() {
+    try {
+      const res = await fetch("/api/history");
+      const json = await res.json();
+      elRiwayat.replaceChildren();
+      for (const item of json.data.slice().reverse()) {
+        const li = document.createElement("li");
+        const b = item.b === null ? "" : `, ${item.b}`;
+        li.textContent = `${item.operasi}(${item.a}${b}) = ${item.hasil_teks}`;
+        elRiwayat.appendChild(li);
+      }
+    } catch (err) { /* riwayat bersifat tambahan, abaikan jika gagal */ }
+  }
+
+  async function hitung() {
+    elError.classList.add("hidden");
+    try {
+      const res = await fetch("/api/calculate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ operasi: elOperasi.value, a: bacaAngka(elA), b: bacaAngka(elB) })
+      });
+      const json = await res.json();
+      if (!res.ok) {                       // 4xx / 5xx -> tampilkan pesan dari server
+        tampilkanError(`[${json.kode}] ${json.pesan}`);
+        return;
+      }
+      elHasil.textContent = "= " + json.data.hasil_teks;
+      elHasil.classList.remove("hidden");
+      muatRiwayat();
+    } catch (err) {                        // jaringan gagal / server mati
+      tampilkanError("Koneksi gagal: server tidak dapat dihubungi.");
+    }
+  }
+
+  document.getElementById("btn-hitung").addEventListener("click", hitung);
+  document.getElementById("btn-hapus").addEventListener("click", async () => {
+    await fetch("/api/history", { method: "DELETE" });
+    muatRiwayat();
+  });
+  elOperasi.addEventListener("change", aturInputB);
+  muatOperasi();
+  muatRiwayat();
+</script>
+</body>
+</html>
