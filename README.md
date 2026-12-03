@@ -13,8 +13,8 @@ Aplikasi berupa **RESTful API kalkulator** (Python + Flask) dengan client web se
 
 ## Tautan
 
-- Repositori GitHub: *(tempel link repo publik Anda)*
-- Video Tutorial (Google Drive, akses "Anyone with the link - Viewer"): *(tempel link video)*
+- Repositori GitHub:https://github.com/nabielbrilliant/kalkulator-api.git                              
+- Video Tutorial (Google Drive, akses "Anyone with the link - Viewer"): https://drive.google.com/file/d/17lUaw_Wr_3EDWgO78JBIU3bVJy970Cne/view?usp=drive_link
 
 ## Fitur
 
