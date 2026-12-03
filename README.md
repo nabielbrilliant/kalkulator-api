@@ -7,9 +7,9 @@ Aplikasi berupa **RESTful API kalkulator** (Python + Flask) dengan client web se
 
 | | |
 |---|---|
-| Nama | Okta Viana Ramadhandi |
-| NIM | 2417041043 |
-| Kelas | *(isi kelas Anda)* |
+| Nama | Muhammad Nabiel Putra Briliant |
+| NIM | 2371020019 |
+| Kelompok | 16 |
 
 ## Tautan
 
